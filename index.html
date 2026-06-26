@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<title>Stickmin Fight</title>
+<style>
+    body {
+        margin: 0;
+        overflow: hidden;
+        background: #1e1e1e;
+        font-family: Arial;
+    }
+
+    canvas {
+        display: block;
+        margin: auto;
+        background: linear-gradient(#333, #111);
+    }
+
+    #ui {
+        position: absolute;
+        top: 10px;
+        left: 10px;
+        color: white;
+    }
+
+    .btn {
+        position: absolute;
+        bottom: 20px;
+        width: 60px;
+        height: 60px;
+        background: rgba(255,255,255,0.2);
+        border: 1px solid white;
+        border-radius: 10px;
+        text-align: center;
+        line-height: 60px;
+        color: white;
+        user-select: none;
+    }
+
+    #left { left: 20px; }
+    #right { left: 90px; }
+    #attack { right: 20px; }
+</style>
+</head>
+<body>
+
+<div id="ui">Stickmin Fight</div>
+
+<canvas id="game" width="800" height="400"></canvas>
+
+<!-- Controles mobile (CLL) -->
+<div id="left" class="btn">◀</div>
+<div id="right" class="btn">▶</div>
+<div id="attack" class="btn">⚔</div>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+let keys = {};
+
+let player = {
+    x: 100,
+    y: 300,
+    vx: 0,
+    hp: 100,
+    attacking: false
+};
+
+let enemy = {
+    x: 600,
+    y: 300,
+    hp: 100
+};
+
+// teclado
+document.addEventListener("keydown", e => keys[e.key] = true);
+document.addEventListener("keyup", e => keys[e.key] = false);
+
+// mobile controls
+document.getElementById("left").ontouchstart = () => keys["ArrowLeft"] = true;
+document.getElementById("left").ontouchend = () => keys["ArrowLeft"] = false;
+
+document.getElementById("right").ontouchstart = () => keys["ArrowRight"] = true;
+document.getElementById("right").ontouchend = () => keys["ArrowRight"] = false;
+
+document.getElementById("attack").ontouchstart = () => attack();
+
+function attack() {
+    player.attacking = true;
+
+    if (Math.abs(player.x - enemy.x) < 80) {
+        enemy.hp -= 10;
+    }
+
+    setTimeout(() => player.attacking = false, 200);
+}
+
+function drawStick(x, y, color, attacking) {
+    ctx.save();
+
+    // sombra
+    ctx.shadowColor = "black";
+    ctx.shadowBlur = 10;
+
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 3;
+
+    // cabeça
+    ctx.beginPath();
+    ctx.arc(x, y - 40, 10, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // corpo
+    ctx.beginPath();
+    ctx.moveTo(x, y - 30);
+    ctx.lineTo(x, y);
+    ctx.stroke();
+
+    // braços
+    ctx.beginPath();
+    ctx.moveTo(x, y - 20);
+    ctx.lineTo(x - 20, y - 10);
+    ctx.moveTo(x, y - 20);
+    ctx.lineTo(x + 20, y - 10);
+    ctx.stroke();
+
+    // pernas
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x - 15, y + 20);
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + 15, y + 20);
+    ctx.stroke();
+
+    // efeito ataque
+    if (attacking) {
+        ctx.strokeStyle = "red";
+        ctx.beginPath();
+        ctx.arc(x + 30, y - 20, 15, 0, Math.PI * 2);
+        ctx.stroke();
+    }
+
+    ctx.restore();
+}
+
+function update() {
+    // movimento player
+    if (keys["ArrowLeft"]) player.x -= 4;
+    if (keys["ArrowRight"]) player.x += 4;
+
+    if (keys[" "] ) attack();
+
+    // IA simples inimigo
+    if (enemy.x > player.x) enemy.x -= 2;
+    else enemy.x += 2;
+
+    // colisão ataque inimigo
+    if (Math.abs(player.x - enemy.x) < 40) {
+        player.hp -= 0.2;
+    }
+
+    // reset
+    player.x = Math.max(20, Math.min(canvas.width - 20, player.x));
+}
+
+function draw() {
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+
+    // chão sombra
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 350, 800, 50);
+
+    drawStick(player.x, player.y, "cyan", player.attacking);
+    drawStick(enemy.x, enemy.y, "red", false);
+
+    // vida
+    ctx.fillStyle = "lime";
+    ctx.fillRect(20, 20, player.hp * 2, 10);
+
+    ctx.fillStyle = "red";
+    ctx.fillRect(20, 40, enemy.hp * 2, 10);
+}
+
+function loop() {
+    update();
+    draw();
+    requestAnimationFrame(loop);
+}
+
+loop();
+</script>
+
+</body>
+</html>
